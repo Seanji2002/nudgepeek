@@ -32,6 +32,8 @@ SmartScreen shows: _"Windows protected your PC."_ Click **More info** → **Run 
 
 Once installed, NudgePeek checks GitHub Releases on each launch. When a newer version is published you'll see a prompt — **Update now** downloads it, then **Install & Restart** swaps in the new version.
 
+> **macOS:** because the build isn't signed with an Apple Developer ID, macOS won't let the app replace itself automatically — the prompt can download the update but the install step is blocked at signature verification. On macOS, when you see the prompt, download the latest `.dmg` from the [Releases page](https://github.com/Seanji2002/nudgepeek/releases) and drag the new NudgePeek into Applications (replacing the old one). Windows and Linux install the update in place via the prompt.
+
 ---
 
 ## First launch

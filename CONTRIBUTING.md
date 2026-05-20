@@ -73,11 +73,7 @@ npm run dist:mac
 
 Output (the installer) is placed in `release/` (configured in `electron-builder.yml`).
 
-> **Note on icons:** Before distributing, replace the placeholder files in `resources/` with production-quality icons:
->
-> - `resources/icon.png` — 512×512 or 1024×1024 app icon (used for macOS DMG and Linux)
-> - `resources/icon.ico` — Windows icon (ICO format with multiple sizes embedded)
-> - `resources/trayTemplate.png` + `trayTemplate@2x.png` — 16×16 and 32×32 macOS template images (white, transparent background)
+> **Note on icons:** There's a single source asset — `resources/icon.png`, ideally a 1024×1024 PNG. electron-builder derives the macOS `.icns`, the Windows `.ico`, and the menu-bar tray icon from it at build time, so no separate `.ico` or `trayTemplate` files are needed. Replace the placeholder with production-quality artwork before distributing.
 
 ---
 
@@ -91,6 +87,8 @@ git push && git push --tags
 
 GitHub Actions runs the [release workflow](.github/workflows/release.yml) across macOS, Windows, and Linux runners and creates a **draft** GitHub release with all three installers attached. Review the draft, smoke-test an artifact, then click **Publish release** to make it visible — at which point installed clients will start auto-updating.
 
+> **macOS auto-update caveat:** macOS builds are ad-hoc signed (`identity: '-'`, no Apple Developer ID). Squirrel.Mac verifies the downloaded app's code signature before swapping it in, and an ad-hoc signature has no team identifier to match — so on macOS the in-app updater can detect and download a new version but **cannot self-install** it. macOS users update by re-downloading the DMG from Releases. Windows and Linux auto-update in place. Configuring a Developer ID (signing + notarization) would remove this limitation.
+
 > **CI secrets are optional.** The app prompts users to paste their own Supabase URL + anon key on first launch, so a released build doesn't need any creds baked in. If you _do_ want a default to ship in the bundle (so users without a setup never see the form), set these as repository secrets in GitHub (Settings → Secrets and variables → Actions):
 >
 > - `VITE_SUPABASE_URL`
@@ -102,10 +100,10 @@ GitHub Actions runs the [release workflow](.github/workflows/release.yml) across
 
 ## Tech stack
 
-| Layer   | Choice                                      |
-| ------- | ------------------------------------------- |
-| Desktop | Electron 31                                 |
-| UI      | React 18 + TypeScript + CSS Modules         |
-| Build   | electron-vite + electron-builder            |
+| Layer   | Choice                                       |
+| ------- | -------------------------------------------- |
+| Desktop | Electron 42                                  |
+| UI      | React 19 + TypeScript + CSS Modules          |
+| Build   | electron-vite + electron-builder             |
 | Backend | Supabase (Auth, Storage, Realtime, Postgres) |
-| State   | Zustand                                     |
+| State   | Zustand                                      |
