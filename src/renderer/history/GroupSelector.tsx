@@ -8,7 +8,7 @@ import styles from './GroupSelector.module.css'
 
 interface Props {
   userId: string
-  publicKey: Uint8Array
+  publicKey: Uint8Array | null
   onSwitchGroup: (groupId: string) => void
   onGroupsChanged: () => Promise<void>
 }

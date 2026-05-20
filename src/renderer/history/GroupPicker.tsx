@@ -5,7 +5,7 @@ import styles from './GroupPicker.module.css'
 
 interface Props {
   userId: string
-  publicKey: Uint8Array
+  publicKey: Uint8Array | null
   onGroupReady: (groupId: string) => Promise<void>
   onSignOut: () => Promise<void>
   pendingCount?: number

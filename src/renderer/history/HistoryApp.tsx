@@ -11,7 +11,7 @@ import {
   markPhotoRead,
 } from '../shared/api.js'
 import { clearAllLocalVaults, loadAllGroupKeys, type UserKeypair } from '../shared/vault.js'
-import { decryptPhoto } from '../shared/crypto.js'
+import { decryptPhoto, fromBase64 } from '../shared/crypto.js'
 import { useHistoryStore, type AuthUser } from './store.js'
 import { commentBus } from './commentBus.js'
 import Login from './Login.js'
@@ -81,12 +81,13 @@ interface HistoryAppProps {
 export default function HistoryApp({ onSwitchProject }: HistoryAppProps) {
   const {
     user,
-    keypair,
+    publicKey,
     myGroups,
     currentGroupId,
     groupKeys,
     setUser,
     setKeypair,
+    setPublicKey,
     setMyGroups,
     setCurrentGroup,
     setGroupKeys,
@@ -156,18 +157,28 @@ export default function HistoryApp({ onSwitchProject }: HistoryAppProps) {
 
       const { data: profile } = await supabase
         .from('profiles')
-        .select('display_name')
+        .select('display_name, public_key')
         .eq('id', session.user.id)
         .maybeSingle()
 
-      const profileRow = profile as { display_name?: string } | null
+      const profileRow = profile as { display_name?: string; public_key?: string | null } | null
       const authUser: AuthUser = {
         id: session.user.id,
         email: session.user.email ?? '',
         displayName: profileRow?.display_name ?? session.user.email ?? 'Unknown',
       }
       setUser(authUser)
-      if (fromLogin) setKeypair(fromLogin)
+      if (fromLogin) {
+        setKeypair(fromLogin)
+        setPublicKey(fromLogin.publicKey)
+      } else if (profileRow?.public_key) {
+        // Session restore: no keypair in memory (need password to unwrap the
+        // private key), but the public key is fine to load — it lets the
+        // user still create new groups in this session.
+        setPublicKey(fromBase64(profileRow.public_key))
+      } else {
+        setPublicKey(null)
+      }
 
       // Group keys: prefer the on-disk cache (always available, no password
       // needed). If the cache is empty AND we have the keypair from a fresh
@@ -196,7 +207,7 @@ export default function HistoryApp({ onSwitchProject }: HistoryAppProps) {
         await switchToGroup(pickId)
       }
     },
-    [setUser, setKeypair, setGroupKeys, refreshGroups, switchToGroup],
+    [setUser, setKeypair, setPublicKey, setGroupKeys, refreshGroups, switchToGroup],
   )
 
   const handleSignOut = useCallback(async () => {
@@ -531,14 +542,13 @@ export default function HistoryApp({ onSwitchProject }: HistoryAppProps) {
   }
 
   if (myGroups.length === 0) {
-    // No groups yet — show the empty-state picker. If we don't have a
-    // keypair (e.g. session restore without password), GroupPicker still
-    // lets the user join with a code; "Create" needs the public key which
-    // is in the keypair, so we soft-block that path until next signin.
+    // No groups yet — show the empty-state picker. Both create and join
+    // paths work even on a session restore (publicKey is fetched from
+    // profiles.public_key, which is enough to seal a new group key to self).
     return (
       <GroupPicker
         userId={user.id}
-        publicKey={keypair?.publicKey ?? new Uint8Array(0)}
+        publicKey={publicKey}
         pendingCount={pendingRequests}
         onSignOut={handleSignOut}
         onGroupReady={async (groupId) => {
@@ -563,7 +573,7 @@ export default function HistoryApp({ onSwitchProject }: HistoryAppProps) {
           {currentGroup && currentGroupId && <Composer userId={user.id} groupId={currentGroupId} />}
           <GroupSelector
             userId={user.id}
-            publicKey={keypair?.publicKey ?? new Uint8Array(0)}
+            publicKey={publicKey}
             onSwitchGroup={(id) => {
               void switchToGroup(id)
             }}

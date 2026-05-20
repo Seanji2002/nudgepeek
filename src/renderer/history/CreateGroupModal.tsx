@@ -6,7 +6,7 @@ import styles from './GroupModal.module.css'
 
 interface Props {
   userId: string
-  publicKey: Uint8Array
+  publicKey: Uint8Array | null
   onClose: () => void
   onCreated: (groupId: string) => void | Promise<void>
 }
@@ -92,6 +92,10 @@ export default function CreateGroupModal({ userId, publicKey, onClose, onCreated
     }
     if (cleanName.length > 60) {
       setError('Group name must be 60 characters or fewer')
+      return
+    }
+    if (!publicKey || publicKey.length === 0) {
+      setError('Your encryption key isn’t loaded — sign out and sign back in, then try again.')
       return
     }
     setBusy(true)
