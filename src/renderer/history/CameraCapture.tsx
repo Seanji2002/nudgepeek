@@ -113,6 +113,10 @@ export default function CameraCapture({
     const ctx = canvas.getContext('2d')
     if (!ctx) return
 
+    // Mirror horizontally to match the scaleX(-1) live preview, so the photo
+    // the user sends is exactly what they saw while composing (selfie style).
+    ctx.translate(w, 0)
+    ctx.scale(-1, 1)
     ctx.drawImage(video, 0, 0, w, h)
     setPreviewUrl(canvas.toDataURL('image/jpeg', JPEG_QUALITY))
 

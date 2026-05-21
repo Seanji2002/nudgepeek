@@ -24,19 +24,17 @@
 .imageWrap {
   position: relative;
   width: 100%;
-  max-height: 260px;
+  /* No height cap — the card grows to fit each photo so nothing is cropped.
+     overflow:hidden stays so the hidden-photo blur (scale 1.06) can't bleed
+     past the rounded card edges. */
   overflow: hidden;
-  display: flex;
-  align-items: center;
   background: #0d0d14;
 }
 
 .image {
   width: 100%;
-  height: 100%;
-  object-fit: cover;
+  height: auto;
   display: block;
-  max-height: 260px;
 }
 
 .imageHidden {

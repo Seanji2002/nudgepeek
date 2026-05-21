@@ -74,6 +74,13 @@
   display: block;
 }
 
+/* Mirror the live preview so it feels like a real mirror (selfie view). The
+   captured photo is flipped to match in capture(), so the review .preview img
+   is left un-transformed here to avoid double-flipping back to the raw feed. */
+.video {
+  transform: scaleX(-1);
+}
+
 .previewHidden {
   filter: blur(28px) saturate(0.6);
   transform: scale(1.08); /* hide blurred edges */
