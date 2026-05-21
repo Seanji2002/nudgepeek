@@ -31,6 +31,10 @@ function resolveSource(args) {
     'icon-source.jpeg',
     'icon-source.webp',
     'icon-source.bmp',
+    // A raw icon.jpg/.jpeg drop-in takes priority over the generated icon.png
+    // so re-running keeps the original art as the source of truth.
+    'icon.jpg',
+    'icon.jpeg',
     'icon.png',
   ].map((f) => path.join(resourcesDir, f))
   return candidates.find((p) => fs.existsSync(p))
