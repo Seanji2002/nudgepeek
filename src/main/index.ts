@@ -1,5 +1,6 @@
 import { app, BrowserWindow, ipcMain, dialog, session, powerMonitor } from 'electron'
 import { autoUpdater } from 'electron-updater'
+import { downloadDmg, openDmgInstaller } from './macUpdater.js'
 import { initPrefs, getPref } from './store.js'
 import { initSessionStorage, saveSession, loadSession, clearSession } from './session.js'
 import {
@@ -92,6 +93,10 @@ app.whenReady().then(() => {
   // (needs visible feedback either way).
   let manualCheckPending = false
 
+  // Latest version offered by `update-available`; the macOS download path needs
+  // it to resolve the right .dmg asset.
+  let pendingUpdateVersion: string | null = null
+
   const triggerManualUpdateCheck = () => {
     if (!app.isPackaged) {
       showInfoNotification('Updates disabled in dev', 'Auto-updates only run in packaged builds.')
@@ -129,6 +134,7 @@ app.whenReady().then(() => {
 
     autoUpdater.on('update-available', (info) => {
       manualCheckPending = false // the modal is the user-facing feedback
+      pendingUpdateVersion = info.version
       getHistoryWindow()?.webContents.send(IPC_TO_RENDERER.UPDATE_AVAILABLE, {
         version: info.version,
       })
@@ -180,8 +186,34 @@ app.whenReady().then(() => {
   })
 
   // ─── IPC: updater (renderer drives the flow) ────────────────────────────
-  ipcMain.handle(IPC_INVOKE.UPDATER_DOWNLOAD, () => autoUpdater.downloadUpdate())
-  ipcMain.handle(IPC_INVOKE.UPDATER_INSTALL, () => autoUpdater.quitAndInstall())
+  // macOS is ad-hoc signed, so Squirrel can't auto-install. There we download
+  // the .dmg ourselves and open it for an assisted drag-to-Applications install;
+  // Windows/Linux keep electron-updater's native download + relaunch.
+  ipcMain.handle(IPC_INVOKE.UPDATER_DOWNLOAD, async () => {
+    if (process.platform === 'darwin') {
+      if (!pendingUpdateVersion) throw new Error('No update available')
+      await downloadDmg(pendingUpdateVersion, (p) =>
+        getHistoryWindow()?.webContents.send(IPC_TO_RENDERER.UPDATE_PROGRESS, p),
+      )
+      getHistoryWindow()?.webContents.send(IPC_TO_RENDERER.UPDATE_DOWNLOADED, {
+        version: pendingUpdateVersion,
+        assisted: true,
+      })
+      return
+    }
+    return autoUpdater.downloadUpdate()
+  })
+
+  ipcMain.handle(IPC_INVOKE.UPDATER_INSTALL, async () => {
+    if (process.platform === 'darwin') {
+      await openDmgInstaller()
+      // Give the DMG a moment to mount, then quit so the user can replace the
+      // (no-longer-running) app from the installer window.
+      setTimeout(() => app.quit(), 1000)
+      return
+    }
+    return autoUpdater.quitAndInstall()
+  })
 
   // ─── IPC: file dialog ───────────────────────────────────────────────────
   ipcMain.handle(IPC_INVOKE.DIALOG_OPEN_IMAGE, async (event) => {

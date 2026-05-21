@@ -33,6 +33,11 @@ interface UpdateInfoPayload {
   version: string
 }
 
+interface UpdateDownloadedPayload {
+  version: string
+  assisted?: boolean
+}
+
 interface UpdateProgressPayload {
   percent: number
   bytesPerSecond: number
@@ -66,7 +71,7 @@ interface NudgeHistoryApi {
   onPowerResume: (callback: () => void) => () => void
   onUpdateAvailable: (callback: (payload: UpdateInfoPayload) => void) => () => void
   onUpdateProgress: (callback: (payload: UpdateProgressPayload) => void) => () => void
-  onUpdateDownloaded: (callback: (payload: UpdateInfoPayload) => void) => () => void
+  onUpdateDownloaded: (callback: (payload: UpdateDownloadedPayload) => void) => () => void
   onUpdateError: (callback: (payload: { message: string }) => void) => () => void
   downloadUpdate: () => Promise<void>
   installUpdate: () => Promise<void>

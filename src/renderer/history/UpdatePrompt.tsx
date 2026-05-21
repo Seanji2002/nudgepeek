@@ -35,6 +35,8 @@ export default function UpdatePrompt() {
   const [transferred, setTransferred] = useState<number>(0)
   const [total, setTotal] = useState<number>(0)
   const [errorMessage, setErrorMessage] = useState<string>('')
+  // macOS (ad-hoc signed) finishes with a manual drag rather than an auto-relaunch.
+  const [assisted, setAssisted] = useState<boolean>(false)
 
   useEffect(() => {
     const api = window.nudgeHistory
@@ -55,6 +57,7 @@ export default function UpdatePrompt() {
 
     const removeDownloaded = api.onUpdateDownloaded((payload) => {
       setVersion(payload.version)
+      setAssisted(!!payload.assisted)
       setPercent(100)
       setPhase('downloaded')
     })
@@ -152,7 +155,12 @@ export default function UpdatePrompt() {
     actions = null
   } else if (phase === 'downloaded') {
     title = 'Update ready'
-    body = (
+    body = assisted ? (
+      <p className={styles.versionLine}>
+        The installer for <span className={styles.versionTag}>{version}</span> will open. Drag
+        NudgePeek into your Applications folder, replacing the old version, then reopen it.
+      </p>
+    ) : (
       <p className={styles.versionLine}>
         NudgePeek will close and reopen at version{' '}
         <span className={styles.versionTag}>{version}</span>.
@@ -164,7 +172,7 @@ export default function UpdatePrompt() {
           Later
         </button>
         <button type="button" className={styles.primaryBtn} onClick={handleInstall}>
-          Install &amp; Restart
+          {assisted ? 'Open installer' : 'Install & Restart'}
         </button>
       </>
     )

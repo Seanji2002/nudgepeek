@@ -82,6 +82,13 @@ export interface UpdateInfoPayload {
   version: string
 }
 
+export interface UpdateDownloadedPayload {
+  version: string
+  // True when the update was downloaded for an assisted (macOS DMG) install
+  // rather than a native quitAndInstall relaunch.
+  assisted?: boolean
+}
+
 export interface UpdateProgressPayload {
   percent: number
   bytesPerSecond: number

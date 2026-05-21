@@ -105,9 +105,11 @@ contextBridge.exposeInMainWorld('nudgeHistory', {
     return () => ipcRenderer.off(CHANNELS.UPDATE_PROGRESS, handler)
   },
 
-  onUpdateDownloaded: (callback: (payload: { version: string }) => void) => {
-    const handler = (_: Electron.IpcRendererEvent, payload: { version: string }) =>
-      callback(payload)
+  onUpdateDownloaded: (callback: (payload: { version: string; assisted?: boolean }) => void) => {
+    const handler = (
+      _: Electron.IpcRendererEvent,
+      payload: { version: string; assisted?: boolean },
+    ) => callback(payload)
     ipcRenderer.on(CHANNELS.UPDATE_DOWNLOADED, handler)
     return () => ipcRenderer.off(CHANNELS.UPDATE_DOWNLOADED, handler)
   },
