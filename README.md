@@ -43,6 +43,7 @@ One person sends a photo; it silently appears on everyone else's desktop in a sm
 - **End-to-end encrypted photos** — every photo is encrypted on your machine before upload (see [Encryption](#encryption) below). The server only ever sees random bytes.
 - **Photo history** — open the history window from the tray to see the active group's past photos in reverse-chronological order, with inline comments under each photo.
 - **Auto-launch** — starts silently on login so the widget is always there.
+- **In-app updates** — when a new version ships, NudgePeek downloads it inside the app and walks you through installing, without sending you off to a download page.
 
 ---
 
