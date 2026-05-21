@@ -278,6 +278,10 @@ language plpgsql
 security definer
 set search_path = public
 as $$
+-- `group_id`/`group_name` are also OUT columns (RETURNS TABLE), so bare
+-- references collide with table columns. use_column resolves them to the
+-- table column, fixing "column reference group_id is ambiguous".
+#variable_conflict use_column
 declare
   v_group public.groups%rowtype;
 begin
