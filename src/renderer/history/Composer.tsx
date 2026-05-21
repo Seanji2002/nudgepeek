@@ -1,7 +1,8 @@
 import React, { useRef, useState } from 'react'
-import { uploadPhoto, downscaleImage } from '../shared/api.js'
+import { downscaleImage } from '../shared/api.js'
 import { useHistoryStore } from './store.js'
 import CameraCapture from './CameraCapture.js'
+import FilePreview from './FilePreview.js'
 import styles from './Composer.module.css'
 
 interface Props {
@@ -46,24 +47,9 @@ function CameraIcon() {
   )
 }
 
-function EyeOffIcon() {
-  return (
-    <svg
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2.2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a19.4 19.4 0 0 1 5.17-5.94" />
-      <path d="M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 8 11 8a19.4 19.4 0 0 1-3.17 4.18" />
-      <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
-      <line x1="2" y1="2" x2="22" y2="22" />
-    </svg>
-  )
+interface Pending {
+  blob: Blob
+  url: string
 }
 
 export default function Composer({ userId, groupId }: Props) {
@@ -71,10 +57,18 @@ export default function Composer({ userId, groupId }: Props) {
   const { groupKeys, isSending, setSending, sendError, setSendError } = useHistoryStore()
   const groupKey = groupKeys.get(groupId)
   const [cameraOpen, setCameraOpen] = useState(false)
-  const [hideMode, setHideMode] = useState(false)
+  const [pending, setPending] = useState<Pending | null>(null)
+  const [preparing, setPreparing] = useState(false)
 
   function triggerPicker() {
     fileInputRef.current?.click()
+  }
+
+  function clearPending() {
+    setPending((prev) => {
+      if (prev) URL.revokeObjectURL(prev.url)
+      return null
+    })
   }
 
   async function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
@@ -88,18 +82,25 @@ export default function Composer({ userId, groupId }: Props) {
     }
 
     setSendError(null)
-    setSending(true)
+    setPreparing(true)
     try {
       const blob = await downscaleImage(file, 1600, 0.85)
-      await uploadPhoto(blob, userId, groupId, groupKey, hideMode)
+      const url = URL.createObjectURL(blob)
+      // Replace any prior preview (e.g. mid-"Rechoose") and revoke its URL.
+      setPending((prev) => {
+        if (prev) URL.revokeObjectURL(prev.url)
+        return { blob, url }
+      })
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err)
-      console.error('[nudgepeek] send photo failed:', err)
-      setSendError(msg || 'Could not send photo')
+      console.error('[nudgepeek] prepare photo failed:', err)
+      setSendError(msg || 'Could not open that image')
     } finally {
-      setSending(false)
+      setPreparing(false)
     }
   }
+
+  const fileBtnBusy = isSending || preparing
 
   return (
     <div className={styles.root}>
@@ -117,37 +118,20 @@ export default function Composer({ userId, groupId }: Props) {
         <button
           className={styles.cameraBtn}
           onClick={() => setCameraOpen(true)}
-          disabled={isSending}
+          disabled={fileBtnBusy}
           title="Take a photo"
         >
           <CameraIcon />
         </button>
 
         <button
-          type="button"
-          className={`${styles.toggleBtn} ${hideMode ? styles.toggleBtnActive : ''}`}
-          onClick={() => setHideMode((v) => !v)}
-          disabled={isSending}
-          aria-pressed={hideMode}
-          title={hideMode ? 'Hidden mode on — recipient taps to reveal' : 'Hide until tapped'}
-        >
-          <EyeOffIcon />
-        </button>
-
-        <button
-          className={`${styles.sendBtn} ${isSending ? styles.sending : ''}`}
+          className={`${styles.sendBtn} ${fileBtnBusy ? styles.sending : ''}`}
           onClick={triggerPicker}
-          disabled={isSending}
-          title={
-            isSending
-              ? 'Sending…'
-              : hideMode
-                ? 'Send a hidden photo from file'
-                : 'Send a photo from file'
-          }
-          aria-label={hideMode ? 'Send hidden photo from file' : 'Send photo from file'}
+          disabled={fileBtnBusy}
+          title={preparing ? 'Preparing…' : 'Choose a photo to send'}
+          aria-label="Choose a photo to send"
         >
-          {isSending ? <span className={styles.btnSpinner} /> : <SendIcon />}
+          {fileBtnBusy ? <span className={styles.btnSpinner} /> : <SendIcon />}
         </button>
       </div>
 
@@ -166,6 +150,26 @@ export default function Composer({ userId, groupId }: Props) {
             setCameraOpen(false)
             fileInputRef.current?.click()
           }}
+        />
+      )}
+
+      {pending && (
+        <FilePreview
+          userId={userId}
+          groupId={groupId}
+          blob={pending.blob}
+          previewUrl={pending.url}
+          onClose={clearPending}
+          onRechoose={() => {
+            clearPending()
+            triggerPicker()
+          }}
+          onSendStart={() => {
+            setSendError(null)
+            setSending(true)
+          }}
+          onSendEnd={() => setSending(false)}
+          onSendError={(msg) => setSendError(msg)}
         />
       )}
 
