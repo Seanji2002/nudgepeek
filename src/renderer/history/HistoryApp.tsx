@@ -20,6 +20,7 @@ import Composer from './Composer.js'
 import GroupPicker from './GroupPicker.js'
 import GroupSelector from './GroupSelector.js'
 import AdminPanel from './AdminPanel.js'
+import iconUrl from '../../../resources/icon.png'
 import styles from './styles.module.css'
 
 const LAST_GROUP_KEY = 'np.lastGroupId'
@@ -566,7 +567,7 @@ export default function HistoryApp({ onSwitchProject }: HistoryAppProps) {
     <div className={styles.app}>
       <header className={styles.header}>
         <div className={styles.logo}>
-          <span className={styles.logoMark}>N</span>
+          <img className={styles.logoMark} src={iconUrl} alt="" />
           <span className={styles.logoText}>NudgePeek</span>
         </div>
         <div className={styles.headerActions}>

@@ -36,14 +36,8 @@
   width: 26px;
   height: 26px;
   border-radius: 7px;
-  background: linear-gradient(135deg, #7c6af7 0%, #5344d4 100%);
-  color: #fff;
-  font-size: 14px;
-  font-weight: 700;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  letter-spacing: -0.02em;
+  object-fit: cover;
+  display: block;
   flex-shrink: 0;
 }
 
