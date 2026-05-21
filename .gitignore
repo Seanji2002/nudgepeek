@@ -6,3 +6,7 @@ releases/
 .env
 .env.local
 *.map
+
+# Raw icon drop-in for `npm run icon:prepare` — only the normalized
+# resources/icon.png is tracked.
+resources/icon-source.*

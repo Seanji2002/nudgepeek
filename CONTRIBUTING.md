@@ -73,7 +73,15 @@ npm run dist:mac
 
 Output (the installer) is placed in `release/` (configured in `electron-builder.yml`).
 
-> **Note on icons:** There's a single source asset — `resources/icon.png`, ideally a 1024×1024 PNG. electron-builder derives the macOS `.icns`, the Windows `.ico`, and the menu-bar tray icon from it at build time, so no separate `.ico` or `trayTemplate` files are needed. Replace the placeholder with production-quality artwork before distributing.
+> **Note on icons:** There's a single source asset — `resources/icon.png`, a **square** PNG (1024×1024 ideal). electron-builder derives the macOS `.icns`, the Windows `.ico`, and the menu-bar tray icon from it at build time, so no separate `.ico` or `trayTemplate` files are needed.
+>
+> electron-builder requires that source to be square and ≥512×512. If your artwork isn't, normalize it first:
+>
+> ```bash
+> npm run icon:prepare -- path/to/your-icon.png   # or drop it at resources/icon-source.png and run with no args
+> ```
+>
+> This scales the whole image onto a transparent 1024×1024 square (nothing cropped or distorted) and writes `resources/icon.png`. Add `-- --cover` to crop-to-fill instead of pad. Replace the placeholder with production-quality artwork before distributing.
 
 ---
 
