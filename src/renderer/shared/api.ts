@@ -353,7 +353,9 @@ export async function joinGroupByCode(
   code: string,
 ): Promise<{ groupId: string; groupName: string }> {
   const { data, error } = await supabase.rpc('join_group_by_code', { p_code: code })
-  if (error) throw error
+  // Supabase returns a plain PostgrestError object (not an Error instance);
+  // re-wrap so callers see the real message instead of "[object Object]".
+  if (error) throw new Error(error.message || 'Could not join group')
   const rows = (data ?? []) as Array<{ group_id: string; group_name: string }>
   const row = rows[0]
   if (!row) throw new Error('Invite code not found')

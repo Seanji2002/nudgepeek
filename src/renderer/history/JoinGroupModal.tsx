@@ -53,7 +53,12 @@ export default function JoinGroupModal({ onClose, onJoined }: Props) {
       setSuccess(info.groupName)
       await onJoined(info)
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err)
+      const msg =
+        err instanceof Error
+          ? err.message
+          : typeof err === 'object' && err !== null && 'message' in err
+            ? String((err as { message: unknown }).message)
+            : String(err)
       if (msg.toLowerCase().includes('not found')) {
         setError("That invite code isn't valid. Double-check with the group owner.")
       } else {
