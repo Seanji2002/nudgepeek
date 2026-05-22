@@ -50,6 +50,24 @@ function EyeIcon() {
   )
 }
 
+function PinIcon({ filled }: { filled: boolean }) {
+  return (
+    <svg
+      width="12"
+      height="12"
+      viewBox="0 0 24 24"
+      fill={filled ? 'currentColor' : 'none'}
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M12 17v5" />
+      <path d="M9 10.76V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v6.76a2 2 0 0 0 .59 1.41l1.7 1.7A1 1 0 0 1 17.59 16H6.41a1 1 0 0 1-.71-1.71l1.7-1.7A2 2 0 0 0 9 10.76z" />
+    </svg>
+  )
+}
+
 export default function WidgetApp() {
   const {
     queue,
@@ -57,11 +75,13 @@ export default function WidgetApp() {
     prevPhoto,
     showPrev,
     revealedId,
+    keepLast,
     enqueue,
     seedQueue,
     ackCurrent,
     clearPrev,
     revealCurrent,
+    setKeepLast,
   } = useWidgetStore()
   const prevTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -108,6 +128,8 @@ export default function WidgetApp() {
   const currentHidden = currentPhoto ? isFrameHidden(currentPhoto, revealedId) : false
   const prevHidden = prevPhoto ? isFrameHidden(prevPhoto, revealedId) : false
   const remaining = Math.max(0, queue.length - 1)
+  // A kept (already-read) last photo has an empty queue, so it isn't clickable.
+  const canAck = queue.length > 0
 
   return (
     <div className={styles.container}>
@@ -132,14 +154,14 @@ export default function WidgetApp() {
               hidden photos. */}
           <img
             key={`cur-${currentPhoto.photoId}`}
-            className={`${styles.photo} ${styles.photoIn} ${styles.photoClickable} ${currentHidden ? styles.photoHidden : ''}`}
+            className={`${styles.photo} ${styles.photoIn} ${canAck ? styles.photoClickable : ''} ${currentHidden ? styles.photoHidden : ''}`}
             src={currentPhoto.displayUrl}
             alt={`Photo from ${currentPhoto.senderName}`}
             draggable={false}
-            onClick={handleAck}
-            role="button"
-            aria-label="Mark as read and show next"
-            title="Click to mark as read"
+            onClick={canAck ? handleAck : undefined}
+            role={canAck ? 'button' : undefined}
+            aria-label={canAck ? 'Mark as read and show next' : undefined}
+            title={canAck ? 'Click to mark as read' : undefined}
           />
 
           {/* Reveal layer — covers the photo area, sits below close button */}
@@ -184,6 +206,15 @@ export default function WidgetApp() {
           <p className={styles.emptyText}>Waiting for a photo…</p>
         </div>
       )}
+
+      <button
+        className={`${styles.pinBtn} ${keepLast ? styles.pinBtnActive : ''}`}
+        onClick={() => setKeepLast(!keepLast)}
+        aria-pressed={keepLast}
+        title={keepLast ? 'Keep last photo: on' : 'Keep last photo: off'}
+      >
+        <PinIcon filled={keepLast} />
+      </button>
 
       <button className={styles.closeBtn} onClick={handleClose} aria-label="Hide widget">
         <svg

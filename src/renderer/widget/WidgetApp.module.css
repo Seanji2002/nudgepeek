@@ -42,7 +42,7 @@
 .queueBadge {
   position: absolute;
   top: 10px;
-  left: 10px;
+  left: 42px;
   z-index: 20;
   display: inline-flex;
   align-items: center;
@@ -237,6 +237,46 @@
 
 .closeBtn:hover {
   background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+}
+
+/* ─── Keep-last pin toggle (top-left, mirrors close button) ────────────── */
+.pinBtn {
+  position: absolute;
+  top: 9px;
+  left: 9px;
+  z-index: 40;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: rgba(255, 255, 255, 0.7);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease;
+  -webkit-app-region: no-drag;
+  padding: 0;
+}
+
+.pinBtn:hover {
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+}
+
+.pinBtnActive {
+  background: rgba(124, 106, 247, 0.32);
+  border-color: rgba(124, 106, 247, 0.6);
+  color: #d6cdff;
+}
+
+.pinBtnActive:hover {
+  background: rgba(124, 106, 247, 0.45);
   color: #ffffff;
 }
 

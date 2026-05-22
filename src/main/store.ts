@@ -5,6 +5,8 @@ import * as fs from 'fs'
 interface Prefs {
   widgetX?: number
   widgetY?: number
+  widgetW?: number
+  widgetH?: number
   widgetVisible?: boolean
   autoLaunchEnabled?: boolean
 }

@@ -9,14 +9,18 @@ app.once('before-quit', () => {
   appIsQuitting = true
 })
 
-const W = 340
-const H = 380
+// Default size; the user can resize and we persist their choice.
+const DEFAULT_W = 340
+const DEFAULT_H = 380
+const MIN_W = 220
+const MIN_H = 240
 const EDGE_PAD = 4
 
-function clampToWorkArea(x: number, y: number): { x: number; y: number } {
+// Clamp the top-left so a window of size w×h stays fully on the work area.
+function clampToWorkArea(x: number, y: number, w: number, h: number): { x: number; y: number } {
   const { workArea } = screen.getPrimaryDisplay()
-  const maxX = workArea.x + workArea.width - W - EDGE_PAD
-  const maxY = workArea.y + workArea.height - H - EDGE_PAD
+  const maxX = workArea.x + workArea.width - w - EDGE_PAD
+  const maxY = workArea.y + workArea.height - h - EDGE_PAD
   const minX = workArea.x + EDGE_PAD
   const minY = workArea.y + EDGE_PAD
   return {
@@ -28,20 +32,24 @@ function clampToWorkArea(x: number, y: number): { x: number; y: number } {
 export function createWidgetWindow(): BrowserWindow {
   const { width: sw, height: sh } = screen.getPrimaryDisplay().workAreaSize
 
-  const storedX = getPref('widgetX') ?? sw - W - 20
-  const storedY = getPref('widgetY') ?? sh - H - 20
-  const { x, y } = clampToWorkArea(storedX, storedY)
+  const w = Math.max(MIN_W, getPref('widgetW') ?? DEFAULT_W)
+  const h = Math.max(MIN_H, getPref('widgetH') ?? DEFAULT_H)
+  const storedX = getPref('widgetX') ?? sw - w - 20
+  const storedY = getPref('widgetY') ?? sh - h - 20
+  const { x, y } = clampToWorkArea(storedX, storedY, w, h)
 
   widgetWindow = new BrowserWindow({
-    width: W,
-    height: H,
+    width: w,
+    height: h,
+    minWidth: MIN_W,
+    minHeight: MIN_H,
     x,
     y,
     frame: false,
     transparent: true,
     alwaysOnTop: true,
     skipTaskbar: true,
-    resizable: false,
+    resizable: true,
     hasShadow: false,
     show: false,
     webPreferences: {
@@ -58,10 +66,26 @@ export function createWidgetWindow(): BrowserWindow {
   widgetWindow.on('moved', () => {
     if (!widgetWindow) return
     const [wx, wy] = widgetWindow.getPosition()
-    const { x: cx, y: cy } = clampToWorkArea(wx, wy)
+    const [ww, wh] = widgetWindow.getSize()
+    const { x: cx, y: cy } = clampToWorkArea(wx, wy, ww, wh)
     if (cx !== wx || cy !== wy) widgetWindow.setPosition(cx, cy)
     setPref('widgetX', cx)
     setPref('widgetY', cy)
+  })
+
+  widgetWindow.on('resized', () => {
+    if (!widgetWindow) return
+    const [ww, wh] = widgetWindow.getSize()
+    setPref('widgetW', ww)
+    setPref('widgetH', wh)
+    // A grown window may now overflow the work area — pull it back in.
+    const [wx, wy] = widgetWindow.getPosition()
+    const { x: cx, y: cy } = clampToWorkArea(wx, wy, ww, wh)
+    if (cx !== wx || cy !== wy) {
+      widgetWindow.setPosition(cx, cy)
+      setPref('widgetX', cx)
+      setPref('widgetY', cy)
+    }
   })
 
   // Hide instead of close so the app keeps running.
