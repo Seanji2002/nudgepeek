@@ -8,7 +8,7 @@ How to install NudgePeek, finish first launch, and set up a group.
 
 Pre-built installers are on the [GitHub Releases page](https://github.com/Seanji2002/nudgepeek/releases).
 
-- **macOS** — download the `.dmg` (universal: works on Intel and Apple Silicon)
+- **macOS** — download the `.dmg` that matches your Mac: the `arm64` build for Apple Silicon, the other for Intel
 - **Windows** — download the `.exe` (NSIS installer, x64)
 - **Linux** — download the `.AppImage`, then `chmod +x NudgePeek-*.AppImage` and run it. On Ubuntu 22.04+ you may need `sudo apt install libfuse2` first.
 

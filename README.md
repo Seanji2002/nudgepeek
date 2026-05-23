@@ -32,7 +32,7 @@ One person sends a photo; it silently appears on everyone else's desktop in a sm
 ## How it works
 
 - **Groups** — create or join multiple groups from one app and switch between them with the header selector. Each group has its own invite code; the owner shares it out-of-band, and the owner or an admin approves people who request to join.
-- **Floating widget** — a small frameless window that stays on top of other windows, always visible. Draggable, hideable, auto-positions itself to the bottom-right of the screen. New photos from any group you're in surface here, labeled with the group name.
+- **Floating widget** — a small frameless window that stays on top of other windows, always visible. Draggable, resizable, and hideable; auto-positions to the bottom-right on first run. New photos from any group you're in surface here, labeled with the group name — click one to mark it read and reveal the next, or pin the widget to keep the last photo on screen.
 - **System tray / menubar** — the app lives in the tray and never appears in the taskbar. Closing the widget doesn't quit the app.
 - **Instant delivery** — backed by Supabase Realtime; photos arrive in under two seconds.
 - **End-to-end encrypted photos** — every photo is encrypted on your machine before upload (see [`ENCRYPTION.md`](ENCRYPTION.md)). The server only ever sees random bytes.
