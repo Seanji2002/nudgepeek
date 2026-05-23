@@ -10,27 +10,34 @@ One person sends a photo; it silently appears on everyone else's desktop in a sm
 
 ## Screenshots
 
-> The images below are hosted as GitHub attachments (not committed to the repo). To add yours: open a new [issue](https://github.com/Seanji2002/nudgepeek/issues/new) on this repo, drag a PNG into the comment box, copy the generated `![](https://github.com/user-attachments/assets/…)` link, paste it under the matching heading below, uncomment the line, and close the issue without submitting. Use staged data (fake names, a throwaway invite code, a non-personal photo).
-
 ### The floating widget
 
 <!-- Capture: bottom-right widget showing a received photo, with the sender pill + group-name label visible. -->
 <!-- ![NudgePeek floating widget](PASTE_USER_ATTACHMENTS_URL_HERE) -->
+<img width="1440" height="900" alt="image" src="https://github.com/user-attachments/assets/1693a97d-f248-48bb-bec7-712ec8de8f08" />
+
 
 ### History feed & comments
 
 <!-- Capture: the main window with one or two photos in the feed and an expanded comment thread under one. -->
 <!-- ![NudgePeek history feed with comments](PASTE_USER_ATTACHMENTS_URL_HERE) -->
+<img width="703" height="746" alt="image" src="https://github.com/user-attachments/assets/074de1ec-d052-45f2-9b1c-d97766ae374e" />
+
 
 ### Creating or joining a group
 
 <!-- Capture: the "Join the conversation" empty-state with Create / Join cards, or the Create-group modal showing the auto-generated invite code. -->
 <!-- ![NudgePeek group picker](PASTE_USER_ATTACHMENTS_URL_HERE) -->
+<img width="702" height="754" alt="image" src="https://github.com/user-attachments/assets/b8a63d30-0c5e-4746-9955-f14d46ec6914" />
+
 
 ### Group admin
 
 <!-- Capture: the per-group admin panel showing a pending join request and the member list with role labels. -->
 <!-- ![NudgePeek group admin panel](PASTE_USER_ATTACHMENTS_URL_HERE) -->
+<img width="698" height="743" alt="image" src="https://github.com/user-attachments/assets/19c64e98-765b-4ef2-9192-78e0307a4981" />
+
+
 
 ---
 
