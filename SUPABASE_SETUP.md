@@ -642,10 +642,7 @@ That single block is the entire backend. No follow-up migrations needed.
 
 ### Schema at a glance
 
-Once the block above has run, you can see the table relationships in **Database → Schema Visualizer** in the Supabase dashboard. Capturing that diagram here gives readers a quick mental model of how `profiles`, `groups`, `group_members`, `photos`, `comments`, `vault_grants`, and `photo_reads` connect.
-
-<!-- Open Supabase → Database → Schema Visualizer, screenshot the diagram, and paste it below. -->
-<!-- ![NudgePeek database schema](PASTE_SCHEMA_SCREENSHOT_URL_HERE) -->
+<img width="1228" height="696" alt="image" src="https://github.com/user-attachments/assets/58083c86-f15c-4f59-925c-7ca7e8261b6d" />
 
 ---
 
