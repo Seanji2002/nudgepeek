@@ -640,37 +640,30 @@ select cron.schedule(
 
 That single block is the entire backend. No follow-up migrations needed.
 
+### Schema at a glance
+
+Once the block above has run, you can see the table relationships in **Database → Schema Visualizer** in the Supabase dashboard. Capturing that diagram here gives readers a quick mental model of how `profiles`, `groups`, `group_members`, `photos`, `comments`, `vault_grants`, and `photo_reads` connect.
+
+<!-- Open Supabase → Database → Schema Visualizer, screenshot the diagram, and paste it below. -->
+<!-- ![NudgePeek database schema](PASTE_SCHEMA_SCREENSHOT_URL_HERE) -->
+
 ---
 
 ## 5. First launch
 
-Unlike the old single-group setup, **no SQL bootstrap is required**. There's no project-wide admin to flag. You just:
+**No SQL bootstrap is required** — there's no project-wide admin to flag and no seed data to insert. Once the schema is in place, everything (sign-up, group creation, invites, approvals) happens inside the app.
 
-1. Open the app, paste your Project URL + anon key into the setup screen.
-2. Sign up with a name + password. The app generates your X25519 keypair on first sign-in and writes it to `profiles`.
-3. The empty-state screen offers **Create a group** or **Join a group**. Pick **Create**, give it a name — you're the owner.
-4. Copy the invite code shown in the group menu and share it out-of-band (text, Signal, in person) with anyone you want to add.
-5. They open the app, sign up, click **Join a group**, paste the code → they appear as a pending request in your admin panel.
-6. Approve them. The app seals the group key to their public key behind the scenes; they can decrypt photos from then on.
-
-You can repeat steps 3–6 to create more groups. Each group has its own independent encryption key.
+The step-by-step walkthrough for creating a group, sharing its invite code, and approving members is in [`SETUP.md`](SETUP.md). As the host, your only remaining job is to hand out your **Project URL** + **anon key** (from section 1) to whoever will run the app.
 
 ---
 
-## 6. Encryption
+## 6. Encryption operations
 
-Photos are encrypted client-side before upload. Each **group** has its own 32-byte symmetric key (XChaCha20-Poly1305 from libsodium) which encrypts every photo posted to that group. Each approved member has their own copy of every group key they belong to, sealed to their X25519 public key (libsodium `crypto_box_seal`) and stored in `vault_grants`. A leaked database or storage bucket reveals only random bytes.
+How the encryption works — key hierarchy, the seal/unseal flow, and what the server can see — is documented in [`ENCRYPTION.md`](ENCRYPTION.md). This section covers only the host-side operations.
 
-**Bootstrap order per group:**
+**A member forgot their password**: their private key is unrecoverable. Delete the member's auth user via the Supabase dashboard; they re-sign up and you re-approve them per group. Past photos remain decryptable for every other member.
 
-1. **Group creation**. The creator's app mints a fresh 32-byte key, seals it to their own public key, and calls `create_group` — which atomically inserts the `groups` row, the `group_members` row (`owner`, approved), and the creator's own `vault_grants` row. The creator now has the key locally.
-2. **Join request**. A signed-up user pastes the invite code; the app calls `join_group_by_code` which inserts a pending `group_members` row (`approved=false`). No key access yet.
-3. **Approval**. The owner or an admin's app pulls the pending user's `public_key`, seals the group's symmetric key to it, and calls `approve_group_member`, which writes the new `vault_grants` row and flips `approved=true`.
-4. **Decrypt**. On next refresh the approved user's app fetches their `vault_grants` row for the group, unseals it with their own private key, and caches the resulting symmetric key on disk (in a per-group `vault.enc` file wrapped with the OS keychain).
-
-**Recovery if a member forgets their password**: they cannot recover their private key. The owner/admin deletes the member's auth user via the Supabase dashboard; the member re-signs up and the owner/admin re-approves them per group. Past photos remain decryptable for every other member.
-
-**Removing a member**: deleting the member's auth user revokes their access to fetch new sealed keys, but the key for any group they were in is unchanged. If you need to genuinely rotate the key after a member leaves, you must currently re-create the group (cheap) — there is no in-place key rotation in this release.
+**Removing a member**: deleting the member's auth user revokes their access to fetch new sealed keys, but the existing group key is unchanged. To genuinely rotate the key after someone leaves, re-create the group (cheap) — there is no in-place key rotation in this release.
 
 ---
 
