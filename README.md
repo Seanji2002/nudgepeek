@@ -5,6 +5,7 @@ A lightweight, personal desktop app for intimate photo sharing between small, pr
 One person sends a photo; it silently appears on everyone else's desktop in a small floating window.
 
 > Ready to install or run a group? See [`SETUP.md`](SETUP.md).
+> Hosting your own backend? Provision Supabase in one command (`npm run db:setup`) — see [`SUPABASE_SETUP.md`](SUPABASE_SETUP.md).
 
 ---
 

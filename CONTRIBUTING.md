@@ -22,7 +22,11 @@ npm install
 # 2. Generate placeholder icons (already done if you cloned a full copy)
 npm run icons
 
-# 3. Set up Supabase (one-time, see SUPABASE_SETUP.md)
+# 3. Provision your Supabase backend (one-time).
+#    Copy .env.example to .env and fill in SUPABASE_DB_URL (session connection,
+#    port 5432) + optionally SUPABASE_ACCESS_TOKEN, then:
+npm run db:setup
+#    Re-runnable; `npm run db:reset` wipes and rebuilds. See SUPABASE_SETUP.md.
 
 # 4. Start the dev server
 npm run dev

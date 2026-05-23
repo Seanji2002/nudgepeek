@@ -12,9 +12,38 @@ Go to [supabase.com](https://supabase.com) and create a new project (the free ti
 
 Copy your **Project URL** and **anon/public key** from **Settings → API** — you'll paste these into the app on first launch (or bake them into a `.env` file for development; see `CONTRIBUTING.md`).
 
+If you plan to use the **automated setup script** (Option A below), also grab:
+
+- the **database connection string** from **Settings → Database → Connection string → URI** — use the **Session** connection (port `5432`), not the transaction pooler (`6543`);
+- optionally a **personal access token** from [supabase.com/dashboard/account/tokens](https://supabase.com/dashboard/account/tokens), which lets the script apply the Auth settings for you.
+
 ---
 
-## 2. Configure Auth settings
+## 2. Set up the backend
+
+Two ways to provision everything — pick one:
+
+- **Option A — automated script.** One command (`npm run db:setup`) from a checkout of the repo. Fastest if you have Node + the repo.
+- **Option B — by hand.** Dashboard toggles + pasting SQL into the SQL Editor. No repo or Node required.
+
+Both produce the identical backend. The script simply applies [`supabase/schema.sql`](supabase/schema.sql) (the same SQL shown in Option B) and flips the Auth settings via the Management API.
+
+### Option A — automated script
+
+From a checkout of the repo, copy `.env.example` to `.env`, fill in `SUPABASE_DB_URL` (and optionally `SUPABASE_ACCESS_TOKEN`), then:
+
+```bash
+npm install
+npm run db:setup
+```
+
+This enables `pg_cron`, applies the whole schema (tables, functions, RLS, realtime, storage bucket, cron), and sets the two Auth settings from step B1 (signups on, email confirmation off). `schema.sql` is idempotent, so it's safe to re-run. Without an access token the script still applies the schema and just prints a reminder to set the two Auth switches yourself.
+
+Skip to [section 3](#3-first-launch).
+
+### Option B — by hand
+
+#### B1. Configure Auth settings
 
 In **Authentication → Sign In / Providers → Email**:
 
@@ -23,15 +52,11 @@ In **Authentication → Sign In / Providers → Email**:
 
 NudgePeek lets users sign up with just a name + password — internally it synthesises emails like `alice@users.nudgepeek.app` that can't receive mail, so confirmation links would dead-letter. (Older builds used `@nudgepeek.local`; Supabase Auth now rejects reserved TLDs, so we use a real-looking subdomain instead.)
 
----
+#### B2. Enable the `pg_cron` extension
 
-## 3. Enable the `pg_cron` extension
+The auto-cleanup job in the schema uses Postgres cron. Enable the extension once: **Database → Extensions → `pg_cron` → Enable**.
 
-The auto-cleanup job in step 4 uses Postgres cron. Enable the extension once: **Database → Extensions → `pg_cron` → Enable**.
-
----
-
-## 4. Run the schema
+#### B3. Run the schema
 
 Open the **SQL Editor** and run the block below. It creates every table, function, RLS policy, realtime publication, and storage bucket the app needs.
 
@@ -640,21 +665,25 @@ select cron.schedule(
 
 That single block is the entire backend. No follow-up migrations needed.
 
+> The committed [`supabase/schema.sql`](supabase/schema.sql) is the same schema in an idempotent form (it adds `create extension if not exists pg_cron` and `if not exists` / `drop policy if exists` guards so it can be re-run safely). The script in Option A applies that file.
+
 ### Schema at a glance
 
-<img width="1228" height="696" alt="image" src="https://github.com/user-attachments/assets/58083c86-f15c-4f59-925c-7ca7e8261b6d" />
+Once the schema is applied, you can see the table relationships in **Database → Schema Visualizer** in the Supabase dashboard. Capturing that diagram here gives readers a quick mental model of how `profiles`, `groups`, `group_members`, `photos`, `comments`, `vault_grants`, and `photo_reads` connect.
+
+<img width="1228" height="696" alt="NudgePeek database schema" src="https://github.com/user-attachments/assets/58083c86-f15c-4f59-925c-7ca7e8261b6d" />
 
 ---
 
-## 5. First launch
+## 3. First launch
 
-**No SQL bootstrap is required** — there's no project-wide admin to flag and no seed data to insert. Once the schema is in place, everything (sign-up, group creation, invites, approvals) happens inside the app.
+**No further SQL bootstrap is required** — there's no project-wide admin to flag and no seed data to insert. Once the schema is in place, everything (sign-up, group creation, invites, approvals) happens inside the app.
 
 The step-by-step walkthrough for creating a group, sharing its invite code, and approving members is in [`SETUP.md`](SETUP.md). As the host, your only remaining job is to hand out your **Project URL** + **anon key** (from section 1) to whoever will run the app.
 
 ---
 
-## 6. Encryption operations
+## 4. Encryption operations
 
 How the encryption works — key hierarchy, the seal/unseal flow, and what the server can see — is documented in [`ENCRYPTION.md`](ENCRYPTION.md). This section covers only the host-side operations.
 
@@ -664,7 +693,7 @@ How the encryption works — key hierarchy, the seal/unseal flow, and what the s
 
 ---
 
-## 7. Useful operations
+## 5. Useful operations
 
 ```sql
 -- Run the auto-cleanup right now (handy for verifying it works):
@@ -709,15 +738,26 @@ delete from auth.users where id = '<user-uuid>';
 
 ---
 
-## 8. Full reset (nuke everything)
+## 6. Full reset (nuke everything)
 
-When you want to start over inside the **same** Supabase project, run the two steps below. After they finish, re-run the schema block from section 4. The app's first-launch flow will take care of group creation from there.
+When you want to start over inside the **same** Supabase project:
 
 > **This destroys all data.** Every photo, comment, profile, group, vault grant, and login is gone. There is no undo.
 
-### Step 1 — Empty + delete the `photos` bucket from the dashboard
+### Option A — automated
 
-Supabase blocks direct SQL deletes on `storage.objects` and `storage.buckets`. The dashboard goes through the Storage API and works without ceremony.
+```bash
+npm run db:reset   # wipe everything, then rebuild a fresh backend
+npm run db:nuke    # wipe everything and stop (no rebuild)
+```
+
+Both apply [`supabase/reset.sql`](supabase/reset.sql) (drop every NudgePeek object + all auth users) **and empty the `photos` bucket** so the encrypted photo files go too — a complete wipe. `db:reset` then re-applies `schema.sql` to leave you with a clean, ready-to-use backend; `db:nuke` stops after the wipe (run `npm run db:setup` later to rebuild).
+
+Both **require** `SUPABASE_SERVICE_ROLE_KEY` in `.env` (Supabase → Settings → API → service_role secret) — that's what lets them delete the storage files, not just the database rows. They fail fast if the key is missing. (`db:setup` doesn't need it.)
+
+### Option B — by hand
+
+**Step 1 — empty + delete the `photos` bucket from the dashboard.** Supabase blocks direct SQL deletes on `storage.objects` / `storage.buckets`, so do this through the Storage UI:
 
 1. Open your Supabase project → **Storage** → click the **`photos`** bucket.
 2. **Select all** objects (checkbox at top of the list) → **⋯ → Delete**. Confirm.
@@ -725,13 +765,13 @@ Supabase blocks direct SQL deletes on `storage.objects` and `storage.buckets`. T
 
 If the bucket doesn't exist yet (fresh project, schema never run), skip this step.
 
-### Step 2 — Run the SQL block
+**Step 2 — reset the database.** Run the SQL block below in the SQL Editor, then re-run the schema from **section 2 (Option B, step B3)**.
 
 ```sql
 -- ┌─────────────────────────────────────────────────────────────────────────┐
 -- │  FULL RESET — drops every NudgePeek object in this project (db side).   │
 -- │  Prereq: bucket already emptied/deleted via the dashboard (step 1).     │
--- │  After running, re-run section 4 (schema).                              │
+-- │  After running, re-run the schema (section 2, Option B step B3).        │
 -- └─────────────────────────────────────────────────────────────────────────┘
 
 -- 1. Stop the cleanup cron so it can't fire mid-wipe.
@@ -778,13 +818,8 @@ drop function if exists public.delete_old_photos()                  cascade;
 delete from auth.users;
 ```
 
-After the reset:
-
-1. Re-run the full SQL block in **section 4** to recreate the schema.
-2. Open the app and sign in — first sign-in will mint a fresh keypair, and the empty-state screen will let you create a new group.
-
 Existing app installs still have cached per-group keys in `{userData}/vaults/`. Sign out from the tray (which clears them) before signing back in, or delete the `vaults/` directory manually.
 
 ---
 
-Once these steps are complete, share your **Project URL** + **anon key** with anyone who'll be running the app. They paste them into NudgePeek's first-launch setup screen, sign up, and either create a group of their own or paste an invite code you've shared with them.
+Once setup is complete, share your **Project URL** + **anon key** with anyone who'll be running the app. They paste them into NudgePeek's first-launch setup screen, sign up, and either create a group of their own or paste an invite code you've shared with them.
